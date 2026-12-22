@@ -42,9 +42,9 @@ export function DeleteConfirmationDialog({
         type="button"
         aria-label="Close dialog"
         onClick={deleting ? undefined : onCancel}
-        className="fixed inset-0 bg-[#49382c]/35 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-[#49382c]/36"
       />
-      <div className="clay-card relative z-10 w-full max-w-md rounded-[30px] p-6 sm:p-7">
+      <div className="clay-card clay-menu-enter relative z-10 w-full max-w-md rounded-[30px] p-6 sm:p-7">
         <div className="flex items-start justify-between gap-4">
           <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#fce4d8] text-[#b43f1f]">
             <Trash2 className="h-5 w-5" aria-hidden="true" />

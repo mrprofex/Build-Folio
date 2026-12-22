@@ -1,6 +1,6 @@
 import { asc, desc, eq, sql } from 'drizzle-orm';
 import { getDb, isDatabaseConfigured } from '@/db';
-import { projects, type Project } from '@/db/schema';
+import { projects } from '@/db/schema';
 
 export interface PublicProject {
   id: string;
@@ -8,13 +8,22 @@ export interface PublicProject {
   slug: string;
   websiteUrl: string;
   shortDescription: string;
-  fullDescription: string;
   category: string;
   thumbnailUrl: string;
   isFeatured: boolean;
   displayOrder: number;
-  createdAt: Date;
-  updatedAt: Date;
+}
+
+export interface AdminProjectSummary {
+  id: string;
+  name: string;
+  slug: string;
+  websiteUrl: string;
+  shortDescription: string;
+  category: string;
+  isFeatured: boolean;
+  isPublished: boolean;
+  displayOrder: number;
 }
 
 export interface DashboardStats {
@@ -30,6 +39,10 @@ export interface PublicProjectsResult {
   error: string | null;
 }
 
+/**
+ * Queries only the fields needed to render public homepage cards
+ * (omits fullDescription and timestamps to reduce payload size).
+ */
 export async function getPublishedProjects(): Promise<PublicProjectsResult> {
   if (!isDatabaseConfigured()) {
     return { projects: [], configured: false, error: null };
@@ -44,13 +57,10 @@ export async function getPublishedProjects(): Promise<PublicProjectsResult> {
         slug: projects.slug,
         websiteUrl: projects.websiteUrl,
         shortDescription: projects.shortDescription,
-        fullDescription: projects.fullDescription,
         category: projects.category,
         thumbnailUrl: projects.thumbnailUrl,
         isFeatured: projects.isFeatured,
         displayOrder: projects.displayOrder,
-        createdAt: projects.createdAt,
-        updatedAt: projects.updatedAt,
       })
       .from(projects)
       .where(eq(projects.isPublished, true))
@@ -67,15 +77,69 @@ export async function getPublishedProjects(): Promise<PublicProjectsResult> {
   }
 }
 
-export async function getAllProjects(): Promise<Project[]> {
+export async function getLatestPublishedProjectUpdate(): Promise<Date | null> {
+  if (!isDatabaseConfigured()) {
+    return null;
+  }
+  try {
+    const db = getDb();
+    const rows = await db
+      .select({
+        latest: sql<Date | null>`max(${projects.updatedAt})`,
+      })
+      .from(projects)
+      .where(eq(projects.isPublished, true));
+
+    const latest = rows[0]?.latest;
+    return latest ? new Date(latest) : null;
+  } catch (error) {
+    console.error('Failed to query latest project update:', error);
+    return null;
+  }
+}
+
+export async function getAdminProjectsList(): Promise<AdminProjectSummary[]> {
   const db = getDb();
   return db
-    .select()
+    .select({
+      id: projects.id,
+      name: projects.name,
+      slug: projects.slug,
+      websiteUrl: projects.websiteUrl,
+      shortDescription: projects.shortDescription,
+      category: projects.category,
+      isFeatured: projects.isFeatured,
+      isPublished: projects.isPublished,
+      displayOrder: projects.displayOrder,
+    })
     .from(projects)
     .orderBy(asc(projects.displayOrder), desc(projects.createdAt));
 }
 
-export async function getProjectById(id: string): Promise<Project | null> {
+export async function getRecentProjects(limitCount = 6): Promise<AdminProjectSummary[]> {
+  const db = getDb();
+  return db
+    .select({
+      id: projects.id,
+      name: projects.name,
+      slug: projects.slug,
+      websiteUrl: projects.websiteUrl,
+      shortDescription: projects.shortDescription,
+      category: projects.category,
+      isFeatured: projects.isFeatured,
+      isPublished: projects.isPublished,
+      displayOrder: projects.displayOrder,
+    })
+    .from(projects)
+    .orderBy(asc(projects.displayOrder), desc(projects.createdAt))
+    .limit(limitCount);
+}
+
+export async function getAllProjects() {
+  return getAdminProjectsList();
+}
+
+export async function getProjectById(id: string) {
   const db = getDb();
   const rows = await db
     .select()

@@ -32,11 +32,14 @@ interface AdminProjectsTableProps {
   initialProjects: AdminProjectItem[];
 }
 
+const ADMIN_PAGE_SIZE = 15;
+
 export function AdminProjectsTable({ initialProjects }: AdminProjectsTableProps) {
   const router = useRouter();
   const [projects, setProjects] = useState<AdminProjectItem[]>(initialProjects);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all');
+  const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
@@ -57,6 +60,17 @@ export function AdminProjectsTable({ initialProjects }: AdminProjectsTableProps)
       );
     });
   }, [projects, query, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ADMIN_PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginated = useMemo(
+    () =>
+      filtered.slice(
+        (currentPage - 1) * ADMIN_PAGE_SIZE,
+        currentPage * ADMIN_PAGE_SIZE
+      ),
+    [filtered, currentPage]
+  );
 
   const patchProject = async (
     id: string,
@@ -169,7 +183,10 @@ export function AdminProjectsTable({ initialProjects }: AdminProjectsTableProps)
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
             placeholder="Search by name, category, or slug..."
             aria-label="Search projects"
             className="clay-input min-h-[42px] w-full rounded-full pl-10 pr-4 text-sm"
@@ -181,7 +198,10 @@ export function AdminProjectsTable({ initialProjects }: AdminProjectsTableProps)
             <button
               key={status}
               type="button"
-              onClick={() => setStatusFilter(status)}
+              onClick={() => {
+                setStatusFilter(status);
+                setPage(1);
+              }}
               className={`min-h-[38px] rounded-full px-4 text-xs font-semibold capitalize ${
                 statusFilter === status
                   ? 'clay-button'
@@ -215,7 +235,7 @@ export function AdminProjectsTable({ initialProjects }: AdminProjectsTableProps)
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#927f6d]/14">
-                {filtered.map((project) => {
+                {paginated.map((project) => {
                   const safeHref = getSafeExternalHref(project.websiteUrl);
                   const isBusy = busyId === project.id;
                   return (
@@ -362,6 +382,32 @@ export function AdminProjectsTable({ initialProjects }: AdminProjectsTableProps)
               </tbody>
             </table>
           </div>
+
+          {totalPages > 1 ? (
+            <div className="flex items-center justify-between gap-4 border-t border-[#927f6d]/16 px-5 py-3.5 text-xs text-ink-soft">
+              <span className="tabular-nums">
+                Page {currentPage} of {totalPages} ({filtered.length} total)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+                  className="clay-button-secondary min-h-[36px] rounded-full px-4 font-semibold text-ink-dark disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+                  className="clay-button-secondary min-h-[36px] rounded-full px-4 font-semibold text-ink-dark disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
 

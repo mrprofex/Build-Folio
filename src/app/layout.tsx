@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Outfit, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import { Outfit, Plus_Jakarta_Sans } from 'next/font/google';
 import { getBaseUrl, SITE_CONFIG } from '@/lib/site';
 import './globals.css';
 
@@ -14,13 +14,6 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-jakarta',
-  display: 'swap',
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
-  variable: '--font-jetbrains',
   display: 'swap',
 });
 
@@ -86,10 +79,7 @@ export default function RootLayout({
   };
 
   return (
-    <html
-      lang="en"
-      className={`${outfit.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
-    >
+    <html lang="en" className={`${outfit.variable} ${plusJakartaSans.variable}`}>
       <body className="min-h-screen overflow-x-hidden bg-cream-bg font-sans text-ink-dark antialiased">
         <script
           type="application/ld+json"

@@ -61,7 +61,7 @@ export function Navbar() {
           type="button"
           aria-label="Close navigation menu"
           onClick={() => setMenuOpen(false)}
-          className="fixed inset-0 z-30 bg-[#49382c]/25 backdrop-blur-[2px] md:hidden"
+          className="fixed inset-0 z-30 bg-[#49382c]/28 md:hidden"
         />
       ) : null}
 
@@ -122,7 +122,7 @@ export function Navbar() {
           <nav
             id="mobile-nav-menu"
             aria-label="Mobile navigation"
-            className="clay-card absolute inset-x-0 top-[calc(100%+12px)] z-50 flex flex-col gap-1.5 rounded-[28px] p-3.5 md:hidden"
+            className="clay-card clay-menu-enter absolute inset-x-0 top-[calc(100%+12px)] z-50 flex flex-col gap-1.5 rounded-[28px] p-3.5 md:hidden"
           >
             {NAV_LINKS.map((link) => (
               <a

@@ -180,12 +180,12 @@ export function AdminSidebar({ adminEmail }: AdminSidebarProps) {
             type="button"
             aria-label="Close navigation backdrop"
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 bg-[#49382c]/30 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#49382c]/32"
           />
           <aside
             id="admin-mobile-drawer"
             aria-label="Admin mobile menu"
-            className="clay-card fixed inset-y-3 left-3 z-50 w-72 max-w-[calc(100vw-24px)] overflow-y-auto rounded-[28px] p-5"
+            className="clay-card clay-menu-enter fixed inset-y-3 left-3 z-50 w-72 max-w-[calc(100vw-24px)] overflow-y-auto rounded-[28px] p-5"
           >
             {navContent}
           </aside>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, Globe } from 'lucide-react';
@@ -309,13 +310,16 @@ export function ProjectForm({ mode, initialValues }: ProjectFormProps) {
           ) : null}
 
           {previewSrc && !previewError ? (
-            <div className="mt-4 max-w-sm overflow-hidden rounded-[20px] border border-white/70 bg-[#f4e4d2] shadow-md">
-              <img
+            <div className="relative mt-4 aspect-[16/10] max-w-sm overflow-hidden rounded-[20px] border border-white/70 bg-[#f4e4d2]">
+              <Image
                 src={previewSrc}
                 alt="Thumbnail preview"
+                fill
+                sizes="(max-width: 640px) 100vw, 384px"
+                loading="lazy"
                 referrerPolicy="no-referrer"
                 onError={() => setPreviewError(true)}
-                className="aspect-[16/10] w-full object-cover"
+                className="object-cover"
               />
             </div>
           ) : thumbnailUrl.trim() ? (

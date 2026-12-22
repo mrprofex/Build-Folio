@@ -2,18 +2,16 @@ import Link from 'next/link';
 import { ArrowUpRight, PlusCircle } from 'lucide-react';
 import { DashboardStatsGrid } from '@/components/DashboardStats';
 import { EmptyState } from '@/components/EmptyState';
-import { getAllProjects, getDashboardStats } from '@/lib/projects';
+import { getDashboardStats, getRecentProjects } from '@/lib/projects';
 import { getDisplayHost, getSafeExternalHref } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminDashboardPage() {
-  const [stats, allProjects] = await Promise.all([
+  const [stats, recentProjects] = await Promise.all([
     getDashboardStats(),
-    getAllProjects(),
+    getRecentProjects(6),
   ]);
-
-  const recentProjects = allProjects.slice(0, 6);
 
   return (
     <div className="space-y-8">
@@ -46,7 +44,7 @@ export default async function AdminDashboardPage() {
           >
             Recent Projects
           </h2>
-          {allProjects.length > 0 ? (
+          {stats.total > 0 ? (
             <Link
               href="/admin/projects"
               className="text-sm font-semibold text-orange-secondary hover:underline"

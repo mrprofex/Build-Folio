@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { ArrowUpRight, Globe } from 'lucide-react';
 import type { PublicProject } from '@/lib/projects';
 import {
@@ -22,16 +23,18 @@ export function ProjectCard({ project }: ProjectCardProps) {
   const showImage = Boolean(safeThumb) && !imageError;
 
   const cardInner = (
-    <article className="clay-card clay-card-hover group flex h-full flex-col rounded-[28px] p-4 sm:p-5">
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[20px] bg-[#f4e4d2]">
+    <article className="clay-card clay-card-hover group flex h-full flex-col rounded-[26px] p-4 sm:p-5">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[18px] bg-[#f4e4d2]">
         {showImage ? (
-          <img
+          <Image
             src={safeThumb!}
             alt={`${project.name} preview`}
+            fill
+            sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw"
             loading="lazy"
             referrerPolicy="no-referrer"
             onError={() => setImageError(true)}
-            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+            className="object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
           />
         ) : (
           <div className="clay-orange-panel flex h-full w-full flex-col items-center justify-center px-6 text-center text-white">
@@ -43,7 +46,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
         )}
       </div>
 
-      <div className="flex flex-1 flex-col pt-5">
+      <div className="flex flex-1 flex-col pt-4 sm:pt-5">
         <div className="flex items-center justify-between gap-3 text-xs font-medium text-ink-soft">
           <div className="flex min-w-0 items-center gap-2">
             <span className="truncate">{project.category}</span>
@@ -57,7 +60,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
             ) : null}
           </div>
           <ArrowUpRight
-            className="h-4 w-4 shrink-0 text-orange-secondary transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+            className="h-4 w-4 shrink-0 text-orange-secondary transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
             aria-hidden="true"
           />
         </div>
@@ -93,7 +96,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Visit ${project.name} live website (opens in a new tab)`}
-      className="block h-full rounded-[28px] focus-visible:outline-offset-4"
+      className="block h-full rounded-[26px] focus-visible:outline-offset-4"
     >
       {cardInner}
     </a>

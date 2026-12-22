@@ -1,24 +1,19 @@
 import { ArrowUpRight, Globe, Layers, Sparkles } from 'lucide-react';
 
 /**
- * Decorative Claymorphism trio inspired by rounded tactile product cards,
- * rendered strictly in Buildfolio's warm cream and orange palette.
- * Contains no fake project entries or mock database records.
+ * Lightweight static Claymorphism trio matching Buildfolio's warm cream
+ * and orange palette. Zero blur filters, zero continuous animations.
  */
 export function HeroShowcase() {
   return (
     <div
-      className="relative mx-auto w-full max-w-[560px] select-none py-4"
+      className="clay-fade-in relative mx-auto w-full max-w-[540px] select-none py-3"
       aria-hidden="true"
     >
-      {/* Subtle clay ambient backdrop rings */}
-      <div className="pointer-events-none absolute -left-4 top-8 h-28 w-28 rounded-full bg-[#f28c38]/15 blur-2xl" />
-      <div className="pointer-events-none absolute -right-4 bottom-8 h-36 w-36 rounded-full bg-[#d96b24]/15 blur-2xl" />
-
       <div className="grid grid-cols-12 items-end gap-3 sm:gap-4">
         {/* Left clay tile */}
-        <div className="clay-card clay-float col-span-4 overflow-hidden rounded-[26px] pb-3.5">
-          <div className="clay-orange-panel rounded-b-[24px] px-3 pb-5 pt-4 text-white">
+        <div className="clay-card col-span-4 overflow-hidden rounded-[24px] pb-3.5">
+          <div className="clay-orange-panel rounded-b-[22px] px-3 pb-5 pt-4 text-white">
             <Globe className="h-4 w-4 opacity-90" />
             <div className="mt-3 h-2 w-12 rounded-full bg-white/80" />
             <div className="mt-1.5 h-1.5 w-8 rounded-full bg-white/45" />
@@ -37,9 +32,9 @@ export function HeroShowcase() {
         </div>
 
         {/* Center featured clay tile */}
-        <div className="clay-card col-span-4 -translate-y-4 overflow-hidden rounded-[28px] pb-4">
-          <div className="clay-orange-panel flex flex-col items-center rounded-b-[28px] px-3 pb-6 pt-5 text-white">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#fff9f1] text-[#d96b24] shadow-md">
+        <div className="clay-card col-span-4 -translate-y-3 overflow-hidden rounded-[26px] pb-4">
+          <div className="clay-orange-panel flex flex-col items-center rounded-b-[26px] px-3 pb-6 pt-5 text-white">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#fff9f1] text-[#d96b24]">
               <Layers className="h-5 w-5" />
             </span>
             <span className="mt-3 font-display text-sm font-bold tracking-tight">
@@ -65,8 +60,8 @@ export function HeroShowcase() {
         </div>
 
         {/* Right clay tile */}
-        <div className="clay-card clay-float-delayed col-span-4 overflow-hidden rounded-[26px] pb-3.5">
-          <div className="clay-orange-panel rounded-b-[24px] px-3 pb-5 pt-4 text-white">
+        <div className="clay-card col-span-4 overflow-hidden rounded-[24px] pb-3.5">
+          <div className="clay-orange-panel rounded-b-[22px] px-3 pb-5 pt-4 text-white">
             <Sparkles className="h-4 w-4 opacity-90" />
             <div className="mt-3 h-2 w-11 rounded-full bg-white/80" />
             <div className="mt-1.5 h-1.5 w-7 rounded-full bg-white/45" />
