@@ -1,12 +1,88 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Globe } from 'lucide-react';
+import { CheckCircle2, Globe, Loader2, Upload, X } from 'lucide-react';
 import { PROJECT_CATEGORIES, getSafeThumbnailSrc } from '@/lib/site';
 import { slugify } from '@/lib/validation';
+
+const ALLOWED_INPUT_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const MAX_RAW_FILE_BYTES = 10 * 1024 * 1024; // 10 MB before client resize
+const MAX_UPLOAD_WIDTH = 1280;
+const SKIP_COMPRESS_THRESHOLD = 300 * 1024; // 300 KB
+
+async function optimizeThumbnailFile(file: File): Promise<File> {
+  if (typeof window === 'undefined') {
+    return file;
+  }
+
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new window.Image();
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+
+      if (
+        img.naturalWidth <= MAX_UPLOAD_WIDTH &&
+        file.size <= SKIP_COMPRESS_THRESHOLD
+      ) {
+        resolve(file);
+        return;
+      }
+
+      const scale = Math.min(1, MAX_UPLOAD_WIDTH / Math.max(1, img.naturalWidth));
+      const targetWidth = Math.max(1, Math.round(img.naturalWidth * scale));
+      const targetHeight = Math.max(1, Math.round(img.naturalHeight * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(file);
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+      const finish = (blob: Blob | null, ext: string, mime: string) => {
+        if (!blob || blob.size === 0 || (blob.size >= file.size && file.size <= 1.8 * 1024 * 1024)) {
+          resolve(file);
+          return;
+        }
+        const baseName = file.name.replace(/\.[^.]+$/, '') || 'thumbnail';
+        resolve(new File([blob], `${baseName}.${ext}`, { type: mime }));
+      };
+
+      canvas.toBlob(
+        (webpBlob) => {
+          if (webpBlob && webpBlob.type === 'image/webp') {
+            finish(webpBlob, 'webp', 'image/webp');
+          } else {
+            canvas.toBlob(
+              (jpegBlob) => finish(jpegBlob, 'jpg', 'image/jpeg'),
+              'image/jpeg',
+              0.84
+            );
+          }
+        },
+        'image/webp',
+        0.82
+      );
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+
+    img.src = objectUrl;
+  });
+}
 
 export interface ProjectFormValues {
   id?: string;
@@ -49,13 +125,88 @@ export function ProjectForm({ mode, initialValues }: ProjectFormProps) {
     String(initialValues?.displayOrder ?? 0)
   );
 
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [previewError, setPreviewError] = useState(false);
 
   const previewSrc = getSafeThumbnailSrc(thumbnailUrl);
+
+  const handleThumbnailUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const selectedFile = event.target.files?.[0];
+    // Reset input so choosing the same file again still triggers onChange
+    event.target.value = '';
+
+    if (!selectedFile) return;
+
+    setUploadError(null);
+    setUploadSuccess(null);
+
+    if (!ALLOWED_INPUT_TYPES.has(selectedFile.type)) {
+      setUploadError('Please choose a PNG, JPG, or WebP image file.');
+      return;
+    }
+
+    if (selectedFile.size > MAX_RAW_FILE_BYTES) {
+      setUploadError('Image is too large. Please select an image under 10 MB.');
+      return;
+    }
+
+    setUploadingImage(true);
+
+    try {
+      const fileToUpload = await optimizeThumbnailFile(selectedFile);
+      const formData = new FormData();
+      formData.append('file', fileToUpload);
+
+      const response = await fetch('/api/admin/thumbnails', {
+        method: 'POST',
+        headers: {
+          'X-Requested-With': 'Buildfolio',
+        },
+        body: formData,
+      });
+
+      const data = (await response.json().catch(() => ({}))) as {
+        url?: string;
+        error?: string;
+        sizeBytes?: number;
+      };
+
+      if (!response.ok || !data.url) {
+        if (response.status === 401) {
+          router.push('/admin/login');
+          return;
+        }
+        setUploadError(data.error ?? 'Could not upload the image. Please try again.');
+        return;
+      }
+
+      setPreviewError(false);
+      setThumbnailUrl(data.url);
+      setFieldErrors((prev) => {
+        if (!prev.thumbnailUrl) return prev;
+        const next = { ...prev };
+        delete next.thumbnailUrl;
+        return next;
+      });
+      const kb = data.sizeBytes ? Math.max(1, Math.round(data.sizeBytes / 1024)) : null;
+      setUploadSuccess(
+        kb ? `Image uploaded (${kb} KB).` : 'Image uploaded successfully.'
+      );
+    } catch {
+      setUploadError('Network error while uploading image. Please try again.');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   const handleNameChange = (value: string) => {
     setName(value);
@@ -283,26 +434,92 @@ export function ProjectForm({ mode, initialValues }: ProjectFormProps) {
           ) : null}
         </div>
 
-        {/* Thumbnail URL */}
+        {/* Thumbnail Image Upload & URL */}
         <div className="md:col-span-2">
-          <label
-            htmlFor="thumbnail-url"
-            className="mb-2 block text-sm font-semibold text-ink-dark"
-          >
-            Thumbnail Image URL
-          </label>
-          <input
-            id="thumbnail-url"
-            type="text"
-            required
-            value={thumbnailUrl}
-            onChange={(e) => {
-              setPreviewError(false);
-              setThumbnailUrl(e.target.value);
-            }}
-            placeholder="https://cdn.example.com/preview.png"
-            className="clay-input min-h-[46px] w-full rounded-2xl px-4 text-sm"
-          />
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="thumbnail-url"
+              className="block text-sm font-semibold text-ink-dark"
+            >
+              Thumbnail Image
+            </label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleThumbnailUpload}
+              className="sr-only"
+              aria-label="Upload thumbnail image file"
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingImage || submitting}
+              className="clay-button-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold disabled:opacity-60"
+            >
+              {uploadingImage ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <span>Uploading...</span>
+                </>
+              ) : (
+                <>
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Upload Image</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            <input
+              id="thumbnail-url"
+              type="text"
+              required
+              value={thumbnailUrl}
+              onChange={(e) => {
+                setPreviewError(false);
+                setUploadSuccess(null);
+                setThumbnailUrl(e.target.value);
+              }}
+              placeholder="Upload an image or paste https://cdn.example.com/preview.png"
+              className="clay-input min-h-[46px] flex-1 rounded-2xl px-4 text-sm"
+            />
+            {thumbnailUrl.trim() ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setThumbnailUrl('');
+                  setPreviewError(false);
+                  setUploadSuccess(null);
+                  setUploadError(null);
+                }}
+                className="clay-button-secondary inline-flex min-h-[46px] shrink-0 items-center justify-center gap-1.5 rounded-2xl px-4 text-xs font-semibold sm:w-auto"
+                aria-label="Clear thumbnail image"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Clear</span>
+              </button>
+            ) : null}
+          </div>
+
+          <p className="mt-1.5 text-xs text-ink-soft">
+            Tap Upload Image for a PNG, JPG, or WebP screenshot (auto-optimized), or paste a direct image URL.
+          </p>
+
+          {uploadError ? (
+            <p role="alert" className="mt-1.5 text-xs font-medium text-[#b43f1f]">
+              {uploadError}
+            </p>
+          ) : null}
+
+          {uploadSuccess ? (
+            <p role="status" className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[#1f5e39]">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{uploadSuccess}</span>
+            </p>
+          ) : null}
+
           {fieldErrors.thumbnailUrl ? (
             <p className="mt-1.5 text-xs font-medium text-[#b43f1f]">
               {fieldErrors.thumbnailUrl}
@@ -324,8 +541,8 @@ export function ProjectForm({ mode, initialValues }: ProjectFormProps) {
             </div>
           ) : thumbnailUrl.trim() ? (
             <div className="clay-inset mt-3 inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs text-ink-soft">
-              <Globe className="h-4 w-4 text-orange-secondary" />
-              <span>Preview unavailable — enter a direct image URL.</span>
+              <Globe className="h-4 w-4 shrink-0 text-orange-secondary" />
+              <span>Preview unavailable — upload an image or enter a direct image URL.</span>
             </div>
           ) : null}
         </div>
@@ -435,14 +652,16 @@ export function ProjectForm({ mode, initialValues }: ProjectFormProps) {
         </Link>
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || uploadingImage}
           className="clay-button inline-flex min-h-[46px] items-center justify-center rounded-full px-7 py-2.5 text-sm font-semibold disabled:opacity-60"
         >
           {submitting
             ? 'Saving...'
-            : mode === 'edit'
-              ? 'Save Changes'
-              : 'Create Project'}
+            : uploadingImage
+              ? 'Uploading image...'
+              : mode === 'edit'
+                ? 'Save Changes'
+                : 'Create Project'}
         </button>
       </div>
     </form>

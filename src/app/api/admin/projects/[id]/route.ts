@@ -5,6 +5,7 @@ import { getDb, isDatabaseConfigured } from '@/db';
 import { projects } from '@/db/schema';
 import { getAdminFromRequest } from '@/lib/auth';
 import { getProjectById } from '@/lib/projects';
+import { deleteOrphanThumbnailIfUnused } from '@/lib/image-upload';
 import { getPgErrorCode, verifySameOrigin } from '@/lib/security';
 import { formatZodErrors, isValidUuid, projectPatchSchema } from '@/lib/validation';
 
@@ -115,6 +116,17 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       updateValues.displayOrder = parsed.data.displayOrder;
     }
 
+    const previousThumbnailUrl =
+      parsed.data.thumbnailUrl !== undefined
+        ? (
+            await db
+              .select({ thumbnailUrl: projects.thumbnailUrl })
+              .from(projects)
+              .where(eq(projects.id, id))
+              .limit(1)
+          )[0]?.thumbnailUrl
+        : undefined;
+
     const [updated] = await db
       .update(projects)
       .set(updateValues)
@@ -123,6 +135,13 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     if (!updated) {
       return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
+    }
+
+    if (
+      previousThumbnailUrl &&
+      previousThumbnailUrl !== updated.thumbnailUrl
+    ) {
+      await deleteOrphanThumbnailIfUnused(previousThumbnailUrl, updated.id);
     }
 
     revalidatePath('/');
@@ -179,11 +198,13 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     const [deleted] = await db
       .delete(projects)
       .where(eq(projects.id, id))
-      .returning({ id: projects.id });
+      .returning({ id: projects.id, thumbnailUrl: projects.thumbnailUrl });
 
     if (!deleted) {
       return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
     }
+
+    await deleteOrphanThumbnailIfUnused(deleted.thumbnailUrl, deleted.id);
 
     revalidatePath('/');
     revalidatePath('/admin/dashboard');

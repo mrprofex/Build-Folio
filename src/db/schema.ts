@@ -58,6 +58,14 @@ export const projects = pgTable(
   ]
 );
 
+export const projectThumbnails = pgTable('project_thumbnails', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  mimeType: text('mime_type').notNull(),
+  dataBase64: text('data_base64').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const adminsRelations = relations(admins, ({ many }) => ({
   sessions: many(adminSessions),
 }));
@@ -74,3 +82,4 @@ export type NewAdmin = typeof admins.$inferInsert;
 export type AdminSession = typeof adminSessions.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type NewProject = typeof projects.$inferInsert;
+export type ProjectThumbnail = typeof projectThumbnails.$inferSelect;
